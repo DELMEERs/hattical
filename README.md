@@ -10,7 +10,7 @@ The backend and CLI work locally without accounts, a server or a GUI. Developmen
 
 ## Build and quick start
 
-Go 1.26.10 or newer. Linux is required for system collection. Building hattical initially downloads its own Go dependencies; scanning projects never downloads their dependencies.
+Go 1.26.11 or newer. Linux is required for system collection. Building hattical initially downloads its own Go dependencies; scanning projects never downloads their dependencies.
 
 ```sh
 go build -o bin/hat ./cmd/hat

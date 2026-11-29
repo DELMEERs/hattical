@@ -1,0 +1,7 @@
+/bin/
+/hat
+/coverage.out
+*.db
+*.db-shm
+*.db-wal
+/snapshot.json

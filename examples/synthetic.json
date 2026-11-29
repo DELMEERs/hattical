@@ -1,0 +1,248 @@
+{
+  "id": "synthetic-demo-v1",
+  "started_at": "2026-01-01T00:00:00Z",
+  "finished_at": "2026-01-01T00:00:00Z",
+  "schema_version": 1,
+  "synthetic": true,
+  "collectors": [
+    {
+      "name": "synthetic",
+      "version": "1",
+      "complete": true,
+      "diagnostics": []
+    }
+  ],
+  "complete": true,
+  "graph": {
+    "nodes": [
+      {
+        "id": "demo:binary",
+        "type": "binary",
+        "name": "synthetic Go worker",
+        "metadata": {
+          "synthetic": true
+        },
+        "evidence": [
+          "evidence:da4fab81dfe5f58b79962c77ad14b180"
+        ]
+      },
+      {
+        "id": "demo:connection",
+        "type": "connection",
+        "name": "synthetic TCP socket",
+        "metadata": {
+          "synthetic": true
+        },
+        "evidence": [
+          "evidence:da4fab81dfe5f58b79962c77ad14b180"
+        ]
+      },
+      {
+        "id": "demo:dependency",
+        "type": "module",
+        "name": "example.org/synthetic/dep",
+        "metadata": {
+          "version": "v2.0.0",
+          "ecosystem": "Go",
+          "synthetic": true
+        },
+        "evidence": [
+          "evidence:da4fab81dfe5f58b79962c77ad14b180"
+        ]
+      },
+      {
+        "id": "demo:endpoint",
+        "type": "endpoint",
+        "name": "192.0.2.1:443",
+        "metadata": {
+          "synthetic": true
+        },
+        "evidence": [
+          "evidence:da4fab81dfe5f58b79962c77ad14b180"
+        ]
+      },
+      {
+        "id": "demo:host",
+        "type": "host",
+        "name": "synthetic workstation",
+        "metadata": {
+          "synthetic": true
+        },
+        "evidence": [
+          "evidence:da4fab81dfe5f58b79962c77ad14b180"
+        ]
+      },
+      {
+        "id": "demo:init",
+        "type": "process",
+        "name": "synthetic init",
+        "metadata": {
+          "synthetic": true
+        },
+        "evidence": [
+          "evidence:da4fab81dfe5f58b79962c77ad14b180"
+        ]
+      },
+      {
+        "id": "demo:module",
+        "type": "module",
+        "name": "example.org/synthetic/lib",
+        "metadata": {
+          "version": "v1.0.0",
+          "ecosystem": "Go",
+          "synthetic": true
+        },
+        "evidence": [
+          "evidence:da4fab81dfe5f58b79962c77ad14b180"
+        ]
+      },
+      {
+        "id": "demo:process",
+        "type": "process",
+        "name": "synthetic worker",
+        "metadata": {
+          "synthetic": true
+        },
+        "evidence": [
+          "evidence:da4fab81dfe5f58b79962c77ad14b180"
+        ]
+      },
+      {
+        "id": "demo:project",
+        "type": "project",
+        "name": "synthetic project",
+        "metadata": {
+          "synthetic": true
+        },
+        "evidence": [
+          "evidence:da4fab81dfe5f58b79962c77ad14b180"
+        ]
+      },
+      {
+        "id": "demo:vulnerability",
+        "type": "vulnerability",
+        "name": "SYNTHETIC-0001",
+        "metadata": {
+          "applicability": "unknown",
+          "synthetic": true
+        },
+        "evidence": [
+          "evidence:da4fab81dfe5f58b79962c77ad14b180"
+        ]
+      }
+    ],
+    "edges": [
+      {
+        "metadata": {},
+        "id": "edge:007a263ac7c9fb9972ed5efdcebd8d21",
+        "source": "demo:project",
+        "target": "demo:module",
+        "type": "DEPENDS_ON",
+        "evidence": [
+          "evidence:da4fab81dfe5f58b79962c77ad14b180"
+        ]
+      },
+      {
+        "metadata": {},
+        "id": "edge:1bc74e38ad0ed72c13e1684ac6442a13",
+        "source": "demo:dependency",
+        "target": "demo:vulnerability",
+        "type": "AFFECTED_BY",
+        "evidence": [
+          "evidence:da4fab81dfe5f58b79962c77ad14b180"
+        ]
+      },
+      {
+        "metadata": {},
+        "id": "edge:1e2aaeeb7f83bcf4d9d8e4844bec2a39",
+        "source": "demo:binary",
+        "target": "demo:module",
+        "type": "CONTAINS_MODULE",
+        "evidence": [
+          "evidence:da4fab81dfe5f58b79962c77ad14b180"
+        ]
+      },
+      {
+        "metadata": {},
+        "id": "edge:84422451c0c3ceb446e473b9c4d19b3c",
+        "source": "demo:host",
+        "target": "demo:process",
+        "type": "RUNS",
+        "evidence": [
+          "evidence:da4fab81dfe5f58b79962c77ad14b180"
+        ]
+      },
+      {
+        "metadata": {},
+        "id": "edge:9636319114237c5abdf225b78304d8df",
+        "source": "demo:process",
+        "target": "demo:connection",
+        "type": "OPENS",
+        "evidence": [
+          "evidence:da4fab81dfe5f58b79962c77ad14b180"
+        ]
+      },
+      {
+        "metadata": {},
+        "id": "edge:a0ec71d1e992af4a25821c02826cac94",
+        "source": "demo:module",
+        "target": "demo:dependency",
+        "type": "DEPENDS_ON",
+        "evidence": [
+          "evidence:da4fab81dfe5f58b79962c77ad14b180"
+        ]
+      },
+      {
+        "metadata": {},
+        "id": "edge:b4588890c60e4f1f1ff354803264e7cd",
+        "source": "demo:connection",
+        "target": "demo:endpoint",
+        "type": "CONNECTS_TO",
+        "evidence": [
+          "evidence:da4fab81dfe5f58b79962c77ad14b180"
+        ]
+      },
+      {
+        "metadata": {},
+        "id": "edge:cffc06cd3767931576ee971eafb91f2c",
+        "source": "demo:host",
+        "target": "demo:init",
+        "type": "RUNS",
+        "evidence": [
+          "evidence:da4fab81dfe5f58b79962c77ad14b180"
+        ]
+      },
+      {
+        "metadata": {},
+        "id": "edge:d1138f157256b69c3af3f051bf1929ea",
+        "source": "demo:process",
+        "target": "demo:binary",
+        "type": "EXECUTES",
+        "evidence": [
+          "evidence:da4fab81dfe5f58b79962c77ad14b180"
+        ]
+      },
+      {
+        "metadata": {},
+        "id": "edge:d93db7b113a33d43a27b673c694a8fb7",
+        "source": "demo:init",
+        "target": "demo:process",
+        "type": "SPAWNS",
+        "evidence": [
+          "evidence:da4fab81dfe5f58b79962c77ad14b180"
+        ]
+      }
+    ],
+    "evidence": [
+      {
+        "id": "evidence:da4fab81dfe5f58b79962c77ad14b180",
+        "source": "synthetic fixture",
+        "method": "constructed demonstration",
+        "observed_at": "2026-01-01T00:00:00Z",
+        "category": "declared",
+        "collector_version": "1",
+        "detail": "SYNTHETIC: no real vulnerability or real host claim"
+      }
+    ]
+  }
+}

@@ -1,34 +1,54 @@
-<p align="center">
-  <img src="assets/main-full-logo.png" alt="hattical" width="400" />
-</p>
+<p align="center"><img src="assets/main-full-logo.png" alt="hattical" width="400" /></p>
 
 # hattical
 
-приложение на go; проект находится на начальном этапе разработки.
+**See beyond the surface.**
 
-## требования
+Open-source system and software intelligence platform. hattical correlates Linux processes, executable build information, Go module declarations, sockets and known vulnerability records in one directed, evidence-backed graph.
 
-- Go 1.26.10 или новее.
+The backend and CLI work locally without accounts, a server or a GUI. Development version: `0.1.0-dev`; API and export schema: `1`.
 
-## запуск
+## Build and quick start
 
-из корня проекта:
-
-```sh
-go run ./cmd/hattical
-```
-
-## сборка
+Go 1.26.10 or newer. Linux is required for system collection. Building hattical initially downloads its own Go dependencies; scanning projects never downloads their dependencies.
 
 ```sh
-go build -o bin/hattical ./cmd/hattical
-./bin/hattical
+go build -o bin/hat ./cmd/hat
+./bin/hat version
+./bin/hat doctor
+./bin/hat scan project .
+./bin/hat scan hybrid --project .
+./bin/hat map --type process
+./bin/hat snapshot list --json
+./bin/hat export --format json > "$HOME/hattical-snapshot.json"
 ```
 
-## структура проекта
+Copy an ID from `hat map` for `hat inspect ID`, `hat xray ID --depth 3`, or `hat impact ID`. `hat trace SOURCE TARGET` follows outgoing edges. Every edge has evidence; `hat explain SOURCE TARGET` explains a direct edge.
 
-```text
-assets/           Логотип и другие ресурсы
-cmd/hattical/     Точка входа CLI
-internal/config/  Пакет конфигурации (заготовка)
+```sh
+# Optional: resolve source module versions and transitive relationships from cache only.
+./bin/hat scan project . --resolve-cached
+# Only these explicitly public package identifiers may leave this machine.
+./bin/hat vulnerabilities refresh --online --public-module github.com/spf13/cobra
 ```
+
+OSV matches indicate a known advisory for a package version. They do not establish executable code reachability or exploitability. Source requirements and actual binary components are distinct facts.
+
+## Offline demonstration
+
+```sh
+./bin/hat --db /tmp/hattical-demo.db import examples/synthetic.json
+./bin/hat --db /tmp/hattical-demo.db --snapshot synthetic-demo-v1 trace demo:host demo:vulnerability --depth 10
+./bin/hat --db /tmp/hattical-demo.db explain demo:process demo:binary
+./bin/hat --db /tmp/hattical-demo.db impact demo:dependency --depth 10
+```
+
+The dataset is explicitly synthetic, including its fictitious advisory. Reimport into the same database is rejected rather than overwriting history. Generate it reproducibly with `go run ./examples/demo`.
+
+## Repository
+
+`cmd/hat` is the CLI entry point. `internal/graph`, `evidence`, `collector`, `correlation`, `xray`, `security`, `snapshot`, `storage` and `service` form the shared engine. `internal/cli` only adapts commands. `api` contains JSON Schema and TypeScript contracts; `migrations` embeds SQLite migrations; `examples` includes the offline demo; `.github/workflows` runs CI.
+
+The previous `cmd/hattical` entry point remains a CLI compatibility alias. Existing assets, frontend directory and config placeholder are preserved. No GUI is implemented.
+
+See [CLI](docs/CLI.md), [architecture](docs/ARCHITECTURE.md), [security](docs/SECURITY.md), [limitations](docs/LIMITATIONS.md), [testing](docs/TESTING.md), and [frontend integration](docs/FRONTEND_INTEGRATION.md).

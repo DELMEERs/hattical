@@ -1,0 +1,10 @@
+{
+  "api_version": "1",
+  "note": "Illustrative adapter calls; no HTTP endpoint exists. The snapshot is synthetic.",
+  "requests": [
+    {"method": "Nodes", "snapshot_id": "synthetic-demo-v1", "text": "", "kind": "process", "offset": 0, "limit": 100},
+    {"method": "Query", "snapshot_id": "synthetic-demo-v1", "mode": "trace", "source": "demo:host", "target": "demo:vulnerability", "query": {"depth": 10, "limit": 100, "reverse": false}},
+    {"method": "Explain", "snapshot_id": "synthetic-demo-v1", "source": "demo:process", "target": "demo:binary"}
+  ],
+  "error_example": {"error": {"code": "not_found", "message": "snapshot not found"}}
+}

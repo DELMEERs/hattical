@@ -1,0 +1,736 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/DELMEERs/hattical/api/schemas/snapshot.schema.json",
+  "title": "hattical snapshot v1",
+  "$ref": "#/$defs/Snapshot",
+  "$defs": {
+    "Kind": {
+      "type": "string",
+      "enum": [
+        "host",
+        "process",
+        "binary",
+        "connection",
+        "endpoint",
+        "project",
+        "module",
+        "vulnerability"
+      ]
+    },
+    "Relation": {
+      "type": "string",
+      "enum": [
+        "RUNS",
+        "SPAWNS",
+        "EXECUTES",
+        "OPENS",
+        "CONNECTS_TO",
+        "DEPENDS_ON",
+        "CONTAINS_MODULE",
+        "AFFECTED_BY"
+      ]
+    },
+    "Metadata": {
+      "type": "object",
+      "properties": {
+        "os": {
+          "type": "string"
+        },
+        "path": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "ecosystem": {
+          "type": "string"
+        },
+        "start_ticks": {
+          "type": "string"
+        },
+        "boot_id": {
+          "type": "string"
+        },
+        "state": {
+          "type": "string"
+        },
+        "protocol": {
+          "type": "string"
+        },
+        "local": {
+          "type": "string"
+        },
+        "remote": {
+          "type": "string"
+        },
+        "namespace": {
+          "type": "string"
+        },
+        "replacement": {
+          "type": "string"
+        },
+        "scope": {
+          "type": "string"
+        },
+        "url": {
+          "type": "string"
+        },
+        "applicability": {
+          "type": "string"
+        },
+        "checksum": {
+          "type": "string"
+        },
+        "pid": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "ppid": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "indirect": {
+          "type": "boolean"
+        },
+        "public": {
+          "type": "boolean"
+        },
+        "synthetic": {
+          "type": "boolean"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "Evidence": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "source": {
+          "type": "string"
+        },
+        "method": {
+          "type": "string"
+        },
+        "observed_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "observed",
+            "declared",
+            "inferred"
+          ]
+        },
+        "collector_version": {
+          "type": "string"
+        },
+        "detail": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "source",
+        "method",
+        "observed_at",
+        "category",
+        "collector_version"
+      ],
+      "additionalProperties": false
+    },
+    "Node": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "type": {
+          "$ref": "#/$defs/Kind"
+        },
+        "name": {
+          "type": "string"
+        },
+        "metadata": {
+          "$ref": "#/$defs/Metadata"
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "maxItems": 500000,
+          "minItems": 1
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "name",
+        "metadata",
+        "evidence"
+      ],
+      "additionalProperties": false
+    },
+    "Edge": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "source": {
+          "type": "string"
+        },
+        "target": {
+          "type": "string"
+        },
+        "type": {
+          "$ref": "#/$defs/Relation"
+        },
+        "metadata": {
+          "$ref": "#/$defs/Metadata"
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "maxItems": 500000,
+          "minItems": 1
+        }
+      },
+      "required": [
+        "id",
+        "source",
+        "target",
+        "type",
+        "metadata",
+        "evidence"
+      ],
+      "additionalProperties": false
+    },
+    "Diagnostic": {
+      "type": "object",
+      "properties": {
+        "collector": {
+          "type": "string"
+        },
+        "code": {
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "collector",
+        "code",
+        "message"
+      ],
+      "additionalProperties": false
+    },
+    "CollectorReport": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "complete": {
+          "type": "boolean"
+        },
+        "diagnostics": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Diagnostic"
+          },
+          "maxItems": 500000
+        }
+      },
+      "required": [
+        "name",
+        "version",
+        "complete",
+        "diagnostics"
+      ],
+      "additionalProperties": false
+    },
+    "GraphDocument": {
+      "type": "object",
+      "properties": {
+        "nodes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Node"
+          },
+          "maxItems": 100000
+        },
+        "edges": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Edge"
+          },
+          "maxItems": 500000
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Evidence"
+          },
+          "maxItems": 500000
+        }
+      },
+      "required": [
+        "nodes",
+        "edges",
+        "evidence"
+      ],
+      "additionalProperties": false
+    },
+    "Snapshot": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "started_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "finished_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "schema_version": {
+          "const": 1
+        },
+        "synthetic": {
+          "type": "boolean"
+        },
+        "collectors": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CollectorReport"
+          },
+          "maxItems": 500000
+        },
+        "complete": {
+          "type": "boolean"
+        },
+        "graph": {
+          "$ref": "#/$defs/GraphDocument"
+        },
+        "vulnerability_check": {
+          "$ref": "#/$defs/VulnerabilityResult"
+        }
+      },
+      "required": [
+        "id",
+        "started_at",
+        "finished_at",
+        "schema_version",
+        "synthetic",
+        "collectors",
+        "complete",
+        "graph"
+      ],
+      "additionalProperties": false
+    },
+    "Query": {
+      "type": "object",
+      "properties": {
+        "depth": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 32
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10000
+        },
+        "reverse": {
+          "type": "boolean"
+        },
+        "types": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Kind"
+          },
+          "maxItems": 500000
+        }
+      },
+      "required": [
+        "depth",
+        "limit",
+        "reverse"
+      ],
+      "additionalProperties": false
+    },
+    "Walk": {
+      "type": "object",
+      "properties": {
+        "nodes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Node"
+          },
+          "maxItems": 10000
+        },
+        "edges": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Edge"
+          },
+          "maxItems": 50000
+        },
+        "truncated": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "nodes",
+        "edges",
+        "truncated"
+      ],
+      "additionalProperties": false
+    },
+    "APIError": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "code",
+        "message"
+      ],
+      "additionalProperties": false
+    },
+    "ScanRequest": {
+      "type": "object",
+      "properties": {
+        "system": {
+          "type": "boolean"
+        },
+        "project": {
+          "type": "string"
+        },
+        "resolve_cached": {
+          "type": "boolean"
+        },
+        "timeout_ns": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "system",
+        "resolve_cached",
+        "timeout_ns"
+      ],
+      "additionalProperties": false
+    },
+    "Progress": {
+      "type": "object",
+      "properties": {
+        "stage": {
+          "type": "string"
+        },
+        "completed": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "total": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "diagnostics": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Diagnostic"
+          },
+          "maxItems": 500000
+        }
+      },
+      "required": [
+        "stage",
+        "completed",
+        "total",
+        "diagnostics"
+      ],
+      "additionalProperties": false
+    },
+    "JobStatus": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "state": {
+          "type": "string",
+          "enum": [
+            "running",
+            "complete",
+            "failed"
+          ]
+        },
+        "progress": {
+          "$ref": "#/$defs/Progress"
+        },
+        "snapshot_id": {
+          "type": "string"
+        },
+        "error": {
+          "$ref": "#/$defs/APIError"
+        }
+      },
+      "required": [
+        "id",
+        "state",
+        "progress"
+      ],
+      "additionalProperties": false
+    },
+    "Inspection": {
+      "type": "object",
+      "properties": {
+        "node": {
+          "$ref": "#/$defs/Node"
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Evidence"
+          },
+          "maxItems": 500000
+        }
+      },
+      "required": [
+        "node",
+        "evidence"
+      ],
+      "additionalProperties": false
+    },
+    "Explanation": {
+      "type": "object",
+      "properties": {
+        "edges": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Edge"
+          },
+          "maxItems": 500000
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Evidence"
+          },
+          "maxItems": 500000
+        }
+      },
+      "required": [
+        "edges",
+        "evidence"
+      ],
+      "additionalProperties": false
+    },
+    "SnapshotSummary": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "started_at": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "started_at"
+      ],
+      "additionalProperties": false
+    },
+    "GraphSummary": {
+      "type": "object",
+      "properties": {
+        "nodes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "edges": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "evidence": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "complete": {
+          "type": "boolean"
+        },
+        "synthetic": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "nodes",
+        "edges",
+        "evidence",
+        "complete",
+        "synthetic"
+      ],
+      "additionalProperties": false
+    },
+    "Changes": {
+      "type": "object",
+      "properties": {
+        "added": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 500000
+        },
+        "removed": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 500000
+        },
+        "changed": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 500000
+        }
+      },
+      "required": [
+        "added",
+        "removed",
+        "changed"
+      ],
+      "additionalProperties": false
+    },
+    "Diff": {
+      "type": "object",
+      "properties": {
+        "nodes": {
+          "$ref": "#/$defs/Changes"
+        },
+        "edges": {
+          "$ref": "#/$defs/Changes"
+        },
+        "evidence": {
+          "$ref": "#/$defs/Changes"
+        },
+        "removal_confirmed": {
+          "type": "boolean"
+        },
+        "note": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "nodes",
+        "edges",
+        "evidence",
+        "removal_confirmed",
+        "note"
+      ],
+      "additionalProperties": false
+    },
+    "Advisory": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "modified": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "modified"
+      ],
+      "additionalProperties": false
+    },
+    "Match": {
+      "type": "object",
+      "properties": {
+        "module_id": {
+          "type": "string"
+        },
+        "checked_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "cached": {
+          "type": "boolean"
+        },
+        "vulnerabilities": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Advisory"
+          },
+          "maxItems": 500000
+        }
+      },
+      "required": [
+        "module_id",
+        "checked_at",
+        "cached",
+        "vulnerabilities"
+      ],
+      "additionalProperties": false
+    },
+    "VulnerabilityResult": {
+      "type": "object",
+      "properties": {
+        "matches": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Match"
+          },
+          "maxItems": 500000
+        },
+        "skipped": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 500000
+        },
+        "diagnostics": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Diagnostic"
+          },
+          "maxItems": 500000
+        }
+      },
+      "required": [
+        "matches",
+        "skipped",
+        "diagnostics"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

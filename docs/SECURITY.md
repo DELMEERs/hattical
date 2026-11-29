@@ -1,0 +1,13 @@
+# Security and privacy
+
+Collection is passive. No active scan, traffic interception, packet content capture, privilege escalation or execution of scanned binaries occurs. Procfs reads are limited to boot/kernel metadata, process stat/exe/fd/ns and TCP/UDP tables. No process command lines, environment, memory, tokens or arbitrary user file content are collected. Explicit project manifests and executable build metadata are the software inputs. Manifest symlinks and special files are rejected before reading; do not scan a directory writable by an adversary concurrently, since filesystem prechecks cannot prevent every path substitution race. Manifest syntax errors do not echo raw input content.
+
+Identifiers, executable paths, module paths, hostnames and network endpoints are still sensitive metadata. Exports are plaintext and should be reviewed before sharing. Source/build metadata can contain paths or unusual user-controlled strings; GUI adapters must render them as text and never interpret them as HTML or commands. Evidence source paths may contain vanished process IDs after collection.
+
+Default state is local-first and offline. OSV disclosure requires explicit `--online` and exact `--public-module` paths. Unversioned/local replacements, unknown versions and non-Go ecosystems are skipped. Environment GOPRIVATE is not a safe substitute for an explicit allowlist. The client sends only Go ecosystem, package path and version. It uses request timeouts, bounded retries, response caps and batch pagination. Advisory URLs link to OSV records, which provide upstream references. There is no exploit or reachability test.
+
+The database is private (0600), created under `$XDG_DATA_HOME/hattical` or `~/.local/share/hattical`, with newly created directories 0700. Existing public files and symlinks are rejected. Protect the parent directory from untrusted modification; database path checks are not a defense against a hostile actor who can race filesystem operations in that directory. WAL sidecars inherit SQLite file protection. Storage corruption and future schema versions are errors.
+
+Imports are capped at 64 MiB, 100,000 nodes, 500,000 edges and 500,000 evidence records. Unknown JSON fields, dangling references, incompatible schemas, invalid relation kinds and conflicting IDs are rejected. Schema validation is also provided for external clients; Go import performs domain validation independently.
+
+For dependency maintenance run `go mod verify` and `govulncheck ./...`. CI includes these checks. Report suspected flaws privately to the repository owner rather than posting secrets in an issue. No security contact address is invented here.

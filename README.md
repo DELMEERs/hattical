@@ -6,7 +6,11 @@
 
 Open-source system and software intelligence platform. hattical correlates Linux processes, executable build information, Go module declarations, sockets and known vulnerability records in one directed, evidence-backed graph.
 
-The backend and CLI work locally without accounts, a server or a GUI. Development version: `0.1.0-dev`; API and export schema: `1`.
+The backend and CLI work locally without accounts, a server or a GUI. API and export schema: `1`.
+
+## Downloads
+
+[GitHub Releases](https://github.com/DELMEERs/hattical/releases) contains the desktop application and `hat` CLI for Linux and Windows (x86-64), with SHA-256 checksums. Linux desktop builds require GTK 3 and WebKitGTK 4.1. Windows desktop builds require Microsoft Edge WebView2. System and hybrid collection require Linux. On Windows, use Go project scanning, JSON import or the synthetic demo.
 
 ## Build and quick start
 
@@ -49,6 +53,8 @@ The dataset is explicitly synthetic, including its fictitious advisory. Reimport
 
 `cmd/hat` is the CLI entry point. `internal/graph`, `evidence`, `collector`, `correlation`, `xray`, `security`, `snapshot`, `storage` and `service` form the shared engine. `internal/cli` only adapts commands. `api` contains JSON Schema and TypeScript contracts; `migrations` embeds SQLite migrations; `examples` includes the offline demo; `.github/workflows` runs CI.
 
-The previous `cmd/hattical` entry point remains a CLI compatibility alias. Existing assets, frontend directory and config placeholder are preserved. No GUI is implemented.
+`cmd/hattical` starts the desktop application when built with the `desktop` tag and remains a CLI compatibility alias in the default build. See [desktop build instructions](frontend/README.md).
+
+hattical is distributed under the [MIT license](LICENSE). See [third-party notices](THIRD_PARTY_NOTICES.md) for included assets and components.
 
 See [CLI](docs/CLI.md), [architecture](docs/ARCHITECTURE.md), [security](docs/SECURITY.md), [limitations](docs/LIMITATIONS.md), [testing](docs/TESTING.md), and [frontend integration](docs/FRONTEND_INTEGRATION.md).

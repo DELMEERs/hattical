@@ -1,0 +1,121 @@
+/* Общие длительности, задержки и кривые переходов интерфейса. */
+:root {
+  --dur-fast: 120ms;
+  --dur-base: 200ms;
+  --dur-slow: 320ms;
+  --dur-state: 150ms;
+  --dur-progress: 300ms;
+  --dur-edge: 400ms;
+  --dur-count: 100ms;
+  --step-node: 30ms;
+  --step-compare: 40ms;
+  --step-welcome: 80ms;
+  --ease-enter: cubic-bezier(0.2, 0, 0, 1);
+  --ease-out: ease-out;
+}
+
+@keyframes fade-in { from { opacity: 0; } }
+@keyframes logo-in { from { opacity: 0; transform: scale(.96); } }
+@keyframes rise-in { from { opacity: 0; transform: translateY(6px); } }
+@keyframes node-in { from { opacity: 0; transform: translate(-50%, -50%) scale(.96); } }
+@keyframes rotate-stage { to { transform: rotate(1turn); } }
+
+.screen-enter-active, .rise-enter-active, .inspector-enter-active {
+  transition: opacity var(--dur-base) var(--ease-enter), transform var(--dur-base) var(--ease-enter);
+}
+.screen-enter-from, .rise-enter-from { opacity: 0; transform: translateY(6px); }
+.screen-leave-active, .rise-leave-active, .quick-leave-active { transition: opacity var(--dur-fast) var(--ease-out); }
+.quick-enter-active { transition: opacity var(--dur-fast) var(--ease-enter); }
+.screen-leave-to, .rise-leave-to, .quick-enter-from, .quick-leave-to,
+.swap-enter-from, .swap-leave-to, .count-enter-from, .count-leave-to,
+.graph-fade-enter-from, .graph-fade-leave-to { opacity: 0; }
+.swap-enter-active, .count-enter-active { transition: opacity var(--dur-state) var(--ease-enter); }
+.swap-leave-active, .count-leave-active { transition: opacity var(--dur-state) var(--ease-out); }
+.count-slot, .stage-icon { display: inline-grid; }
+.count-slot > *, .stage-icon > * { grid-area: 1 / 1; }
+.count-enter-active, .count-leave-active { transition-duration: var(--dur-count); }
+
+button { transition: background-color var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out); }
+button:not(:disabled):active { transform: scale(.98); }
+.icon-button:not(:disabled):active, .zoom-controls button:not(:disabled):active { transform: scale(.96); }
+.screen-heading > button img { transition: transform var(--dur-fast) var(--ease-out); }
+.screen-heading > button:hover img { transform: translateX(-2px); }
+.brand-mark { animation: logo-in var(--dur-slow) var(--ease-enter) backwards; }
+.welcome-actions, .welcome-footer { animation: fade-in var(--dur-base) var(--ease-enter) var(--step-welcome) backwards; }
+.welcome-footer { animation-delay: calc(2 * var(--step-welcome)); }
+
+.mode-card { transition: background-color var(--dur-state) var(--ease-out), border-color var(--dur-state) var(--ease-out); }
+.mode-card::after { transform: scale(0); transition: transform var(--dur-state) var(--ease-enter); }
+.mode-card.active::after { transform: scale(1); }
+.path-box { transition: border-color var(--dur-fast) var(--ease-out); }
+.project-row:focus-within .path-box { border-color: var(--muted); }
+.check-control { position: relative; display: inline-flex; flex: none; }
+.check-control input { appearance: none; border: 1px solid var(--muted); border-radius: 3px; transition: border-color var(--dur-fast), background-color var(--dur-fast); cursor: inherit; }
+.check-control input:checked { border-color: var(--text); background-color: var(--text); }
+.check-control input:disabled { opacity: .48; }
+.check-control svg { position: absolute; inset: 0; width: 20px; height: 20px; fill: none; stroke: var(--ink); stroke-linecap: round; stroke-linejoin: round; stroke-width: 2; pointer-events: none; }
+.check-control path { stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset var(--dur-fast) var(--ease-enter); }
+.check-control input:checked + svg path { stroke-dashoffset: 0; }
+.scan-progress { flex: none; height: 8px; overflow: hidden; border-radius: 9px; background: var(--button); margin-bottom: 18px; }
+.scan-progress i { display: block; height: 100%; background: var(--text); transform-origin: left; transition: transform var(--dur-progress) linear; }
+.stage-enter-active, .stage-leave-active { transition: opacity var(--dur-state) var(--ease-out), transform var(--dur-state) var(--ease-enter); }
+.stage-enter-from { opacity: 0; transform: scale(.8); }
+.stage-leave-to { opacity: 0; }
+.spinning { border-right-color: transparent; animation: rotate-stage 1s linear infinite; }
+.stage-leave-active.spinning { animation: none; }
+
+.graph-fade-enter-active, .graph-fade-leave-active { transition: opacity var(--dur-base) var(--ease-out); }
+.graph-fade-leave-active { pointer-events: none; }
+.entering .node-enter { animation: node-in var(--dur-base) var(--ease-enter) calc(var(--node) * var(--step-node)) backwards; }
+.entering .graph-canvas { animation: fade-in var(--dur-edge) var(--ease-enter) calc(var(--last-node) * var(--step-node) + var(--dur-base)) backwards; }
+.node-card { transition: background-color var(--dur-state), color var(--dur-state), border-color var(--dur-fast), transform var(--dur-fast) var(--ease-out); }
+.node-kind, .node-subtitle { transition: color var(--dur-state); }
+.node-card.node-hover { transform: translate(-50%, calc(-50% - 1px)); }
+.node-hover:not(.node-selected) { border-color: var(--muted); }
+.graph-grid { position: relative; }
+.inspector-enter-from, .inspector-leave-to { transform: translateX(12px); opacity: 0; }
+.inspector-leave-active { position: absolute; top: 0; right: 0; width: calc((100% - 23px) * .305); min-width: 255px; pointer-events: none; transition: transform var(--dur-fast) var(--ease-out), opacity var(--dur-fast) var(--ease-out); }
+.detail-content > .muted { font-size: 14px; }
+.node-details .collapse { z-index: 1; animation: fade-in var(--dur-fast) var(--ease-enter); }
+.history-enter-active { transition: opacity var(--dur-base) var(--ease-enter), transform var(--dur-base) var(--ease-enter); transition-delay: calc(var(--row) * var(--step-node)); }
+.history-enter-from { opacity: 0; transform: translateY(6px); }
+.history-leave-active { pointer-events: none; transition: opacity var(--dur-base) var(--ease-out); }
+.history-leave-to { opacity: 0; }
+.history-table td { transition: background-color var(--dur-fast) var(--ease-out); }
+.history-table tr:hover:not(.checked) td { background-color: var(--raised); }
+.history-table .checked td { transition-duration: var(--dur-state); }
+.history-toolbar button { transition: opacity var(--dur-state), background-color var(--dur-state), transform var(--dur-fast); }
+.compare-head article, .comparison { animation: rise-in var(--dur-base) var(--ease-enter) backwards; }
+.compare-head article:nth-child(2) { animation-delay: var(--step-compare); }
+.comparison { animation-delay: calc(2 * var(--step-compare)); }
+.comparison .badge { animation: fade-in var(--dur-state) var(--ease-enter) calc(2 * var(--step-compare) + var(--dur-base)) backwards; }
+.confirm-enter-active { transition: transform var(--dur-base) var(--ease-enter), opacity var(--dur-base) var(--ease-enter); }
+.confirm-enter-active::backdrop { animation: fade-in var(--dur-state) var(--ease-enter); }
+.confirm-leave-active { transition: transform var(--dur-fast) var(--ease-out), opacity var(--dur-fast) var(--ease-out); }
+.confirm-leave-active::backdrop { animation: fade-in var(--dur-fast) var(--ease-out) reverse forwards; }
+.confirm-enter-from, .confirm-leave-to { opacity: 0; transform: translateY(4px) scale(.96); }
+
+@media (max-width: 760px) {
+  .inspector-leave-active { top: 100%; width: 100%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::after, *::before, dialog::backdrop {
+    transition-property: opacity !important;
+    transition-duration: var(--dur-count) !important;
+    transition-delay: 0s !important;
+    animation-duration: var(--dur-count) !important;
+    animation-delay: 0s !important;
+  }
+  .brand-mark, .welcome-actions, .welcome-footer, .entering .node-enter,
+  .compare-head article, .comparison, .comparison .badge { animation-name: fade-in; }
+  .entering .graph-canvas, .spinning { animation: none; }
+  .screen-enter-from, .rise-enter-from, .stage-enter-from, .inspector-enter-from,
+  .inspector-leave-to, .history-enter-from, .confirm-enter-from, .confirm-leave-to,
+  button:not(:disabled):active, .screen-heading > button:hover img { transform: none; }
+  .node-card.node-hover { transform: translate(-50%, -50%); }
+  .icon-button:not(:disabled):active, .zoom-controls button:not(:disabled):active { transform: none; }
+}
+
+.history-enter-active.after-cascade { transition: none; }
+.history-enter-from.after-cascade { opacity: 1; transform: none; }

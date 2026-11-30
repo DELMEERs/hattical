@@ -5,3 +5,6 @@
 *.db-shm
 *.db-wal
 /snapshot.json
+/frontend/dist/
+/frontend/node_modules/
+/frontend/src/local-fonts/

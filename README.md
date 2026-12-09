@@ -10,7 +10,20 @@ The backend and CLI work locally without accounts, a server or a GUI. API and ex
 
 ## Downloads
 
-[GitHub Releases](https://github.com/DELMEERs/hattical/releases) contains the desktop application and `hat` CLI for Linux and Windows (x86-64), with SHA-256 checksums. Linux desktop builds require GTK 3 and WebKitGTK 4.1. Windows desktop builds require Microsoft Edge WebView2. System and hybrid collection require Linux. On Windows, use Go project scanning, JSON import or the synthetic demo.
+### Quick install (Linux x86-64)
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/DELMEERs/hattical/main/install.sh | sh
+```
+
+The installer downloads the latest release, verifies its SHA-256 checksum, and asks whether to install the full stack (GUI + CLI), CLI only (`hat`), or GUI only (`hattical`). If `hattical` is already installed, it offers to update, reinstall/change components, or uninstall (complete purge including local data, program only, CLI only, or GUI only). For non-interactive runs, pass flags such as `--full`, `--cli`, `--gui`, `--update`, `--system`, `--uninstall`, or `--purge`:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/DELMEERs/hattical/main/install.sh | sh -s -- --cli
+curl -fsSL https://raw.githubusercontent.com/DELMEERs/hattical/main/install.sh | sh -s -- --uninstall --purge -y
+```
+
+[GitHub Releases](https://github.com/DELMEERs/hattical/releases) contains the desktop application and `hat` CLI for **Linux (x86-64 only)**, with SHA-256 checksums. Desktop builds require GTK 3 and WebKitGTK 4.1. hattical currently supports Linux exclusively.
 
 ## Build and quick start
 
@@ -18,16 +31,15 @@ Go 1.26.11 or newer. Linux is required for system collection. Building hattical 
 
 ```sh
 go build -o bin/hat ./cmd/hat
-./bin/hat version
-./bin/hat doctor
-./bin/hat scan project .
-./bin/hat scan hybrid --project .
-./bin/hat map --type process
-./bin/hat snapshot list --json
-./bin/hat export --format json > "$HOME/hattical-snapshot.json"
+./bin/hat                  # One-command smart scan + clean visual summary
+./bin/hat demo             # Explore the built-in offline example
+./bin/hat ls modules       # List modules, processes, binaries, or sockets
+./bin/hat xray hattical    # Draw a visual tree by name, PID, or #short-id
+./bin/hat diff             # Compare previous snapshot → latest snapshot
+./bin/hat export > "$HOME/hattical-snapshot.json"
 ```
 
-Copy an ID from `hat map` for `hat inspect ID`, `hat xray ID --depth 3`, or `hat impact ID`. `hat trace SOURCE TARGET` follows outgoing edges. Every edge has evidence; `hat explain SOURCE TARGET` explains a direct edge.
+Every target command (`inspect`, `xray`, `impact`, `trace`, `explain`) accepts human names, PIDs, or `#short-id` prefixes—no need to copy full hashes. Pass `--json` to any command for structured machine output.
 
 ```sh
 # Optional: resolve source module versions and transitive relationships from cache only.

@@ -13,7 +13,7 @@ permissions:
 concurrency:
   group: release-${{ inputs.tag || github.ref_name }}
 jobs:
-  build:
+  build-cli:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -22,43 +22,106 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-          cache: npm
-          cache-dependency-path: frontend/package-lock.json
+          cache: true
       - name: Verify release source
         run: |
           test ! -d frontend/src/local-fonts
           go test ./...
           go vet ./...
-      - run: sudo apt-get update && sudo apt-get install -y libgtk-3-dev libwebkit2gtk-4.1-dev libgdk-pixbuf-2.0-dev libsoup-3.0-dev
-      - run: npm --prefix frontend ci
-      - run: npm --prefix frontend run build
-      - name: Check desktop dependencies for known vulnerabilities
-        run: go run golang.org/x/vuln/cmd/govulncheck@v1.4.0 -tags desktop,production,webkit2_41 ./...
-      - name: Build and package binaries
+      - run: sudo apt-get update && sudo apt-get install -y rpm
+      - name: Build static CLI binaries and packages across 7 Linux architectures
         env:
           RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
+          PACKAGE_SCOPE: cli
         run: bash scripts/package-release.sh
       - uses: actions/upload-artifact@v4
         with:
-          name: release-binaries
+          name: release-cli
           path: release-assets/*
           if-no-files-found: error
+
+  build-desktop:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-24.04
+            check_vulns: true
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+            check_vulns: false
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: sudo apt-get update && sudo apt-get install -y libgtk-3-dev libwebkit2gtk-4.1-dev libgdk-pixbuf-2.0-dev libsoup-3.0-dev rpm
+      - run: npm --prefix frontend ci
+      - run: npm --prefix frontend run build
+      - name: Check desktop dependencies for known vulnerabilities
+        if: matrix.check_vulns
+        run: go run golang.org/x/vuln/cmd/govulncheck@v1.4.0 -tags desktop,production,webkit2_41 ./...
+      - name: Build WebKitGTK 4.1 & 4.0 desktop bundles and packages (${{ matrix.arch }})
+        env:
+          RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
+          PACKAGE_SCOPE: desktop
+          TARGET_ARCH: ${{ matrix.arch }}
+        run: bash scripts/package-release.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-desktop-${{ matrix.arch }}
+          path: release-assets/*
+          if-no-files-found: error
+
   publish:
-    needs: build
+    needs:
+      - build-cli
+      - build-desktop
     runs-on: ubuntu-24.04
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref }}
       - uses: actions/download-artifact@v4
         with:
-          name: release-binaries
+          name: release-cli
           path: release-assets
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-desktop-amd64
+          path: release-assets
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-desktop-arm64
+          path: release-assets
+      - name: Generate unified SHA256SUMS
+        env:
+          RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
+          PACKAGE_SCOPE: checksums
+        run: |
+          bash scripts/package-release.sh
+          ls -lh release-assets
+          cat release-assets/SHA256SUMS
       - name: Publish GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
-        run: gh release create "$RELEASE_TAG" release-assets/* --verify-tag --generate-notes --title "hattical $RELEASE_TAG"
+        run: |
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            gh release upload "$RELEASE_TAG" release-assets/* --clobber
+          else
+            gh release create "$RELEASE_TAG" release-assets/* --verify-tag --generate-notes --title "hattical $RELEASE_TAG"
+          fi

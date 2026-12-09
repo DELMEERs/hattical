@@ -10,20 +10,23 @@ The backend and CLI work locally without accounts, a server or a GUI. API and ex
 
 ## Downloads
 
-### Quick install (Linux x86-64)
+### Quick install (Linux)
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/DELMEERs/hattical/main/install.sh | sh
 ```
 
-The installer downloads the latest release, verifies its SHA-256 checksum, and asks whether to install the full stack (GUI + CLI), CLI only (`hat`), or GUI only (`hattical`). If `hattical` is already installed, it offers to update, reinstall/change components, or uninstall (complete purge including local data, program only, CLI only, or GUI only). For non-interactive runs, pass flags such as `--full`, `--cli`, `--gui`, `--update`, `--system`, `--uninstall`, or `--purge`:
+The installer automatically detects your Linux distribution, CPU architecture (`amd64`, `arm64`, `armv7`, `386`, `riscv64`, `ppc64le`, `s390x`), C library (`glibc` vs `musl`), and installed WebKitGTK runtime (`4.1` vs `4.0`), verifies SHA-256 checksums against `SHA256SUMS`, and downloads only the matching release binary or native package. For non-interactive or specialized installs, pass `--full`, `--cli`, `--gui`, `--pkg` (native `.deb`/`.rpm`), `--webkit 4.1|4.0`, `--update`, `--system`, `--uninstall`, or `--purge`:
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/DELMEERs/hattical/main/install.sh | sh -s -- --cli
+curl -fsSL https://raw.githubusercontent.com/DELMEERs/hattical/main/install.sh | sh -s -- --pkg
 curl -fsSL https://raw.githubusercontent.com/DELMEERs/hattical/main/install.sh | sh -s -- --uninstall --purge -y
 ```
 
-[GitHub Releases](https://github.com/DELMEERs/hattical/releases) contains the desktop application and `hat` CLI for **Linux (x86-64 only)**, with SHA-256 checksums. Desktop builds require GTK 3 and WebKitGTK 4.1. hattical currently supports Linux exclusively.
+[GitHub Releases](https://github.com/DELMEERs/hattical/releases) provides:
+- **Desktop + CLI bundles & `.deb`/`.rpm` packages** for `amd64` (`x86_64`) and `arm64` (`aarch64`), built for both **WebKitGTK 4.1** (Ubuntu 24.04+, Debian 12+, Fedora 38+, Arch, openSUSE) and **WebKitGTK 4.0** (`-webkit40`, RHEL/Rocky/Alma 9, Ubuntu 22.04, Mint 21), targeting `glibc >= 2.36`.
+- **Zero-dependency static `hat` CLI binaries, tarballs, `.deb`, and `.rpm` packages** across **7 Linux architectures** (`amd64`, `arm64`, `armv7`, `386`, `riscv64`, `ppc64le`, `s390x`), compatible with any Linux distribution including Alpine (`musl`), NixOS, containers, and headless servers.
 
 ## Build and quick start
 

@@ -5,6 +5,7 @@ import { desktop, type QueryMode, type ScanMode, type SnapshotRow } from './brid
 import { duration, useCountUp } from './useCountUp'
 import Icon from './Icon.vue'
 import { kindLabels } from './labels'
+import { selectVisibleNodes } from './graphLayout'
 import AboutDialog from './AboutDialog.vue'
 import mark from './art/mark.svg'
 import type GraphCanvasComponent from './GraphCanvas.vue'
@@ -67,8 +68,47 @@ const matching = computed(() => {
     (!query || node.name.toLowerCase().includes(query) || node.id.toLowerCase().includes(query)),
   )
 })
-const visibleLimit = 500
-const visibleNodes = computed(() => matching.value.slice(0, visibleLimit))
+const nodeLimitPresets = [36, 150, 500] as const
+const queryLimit = 500
+const nodeLimitMode = ref<number | 'all'>(36)
+const customLimitInput = ref('')
+const showLimitControls = computed(() => !traversal.value && matching.value.length > nodeLimitPresets[0])
+const activeLimit = computed(() => {
+  if (traversal.value || nodeLimitMode.value === 'all') return matching.value.length
+  return Math.max(1, nodeLimitMode.value)
+})
+const visibleNodes = computed(() =>
+  selectVisibleNodes(matching.value, displayedGraph.value?.edges ?? [], activeLimit.value),
+)
+
+const isCustomLimit = computed(
+  () =>
+    nodeLimitMode.value !== 'all' &&
+    !nodeLimitPresets.includes(nodeLimitMode.value as (typeof nodeLimitPresets)[number]),
+)
+
+function setNodeLimit(value: number | 'all') {
+  nodeLimitMode.value = value
+  customLimitInput.value = ''
+}
+
+function applyCustomLimit() {
+  const raw = String(customLimitInput.value ?? '').trim()
+  if (!raw) return
+  const parsed = Number.parseInt(raw, 10)
+  if (!Number.isFinite(parsed) || parsed < 1) {
+    customLimitInput.value = isCustomLimit.value ? String(nodeLimitMode.value) : ''
+    return
+  }
+  const max = Math.max(1, matching.value.length)
+  if (parsed >= max) {
+    nodeLimitMode.value = 'all'
+    customLimitInput.value = ''
+  } else {
+    nodeLimitMode.value = parsed
+    customLimitInput.value = String(parsed)
+  }
+}
 const visibleEdges = computed(() => {
   const ids = new Set(visibleNodes.value.map(node => node.id))
   return (displayedGraph.value?.edges ?? []).filter(edge => ids.has(edge.source) && ids.has(edge.target))
@@ -114,6 +154,8 @@ function showSnapshot(value: Snapshot) {
   search.value = ''
   kind.value = ''
   traversal.value = undefined
+  nodeLimitMode.value = 36
+  customLimitInput.value = ''
   traceTarget.value = ''
   page.value = 'graph'
 }
@@ -171,7 +213,7 @@ function query(mode: QueryMode) {
   const source = element.value.id
   void perform(async () => {
     traversal.value = await desktop().Query(snapshotID, mode, source, mode === 'trace' ? traceTarget.value.trim() : '', {
-      depth: 5, limit: visibleLimit, reverse: mode === 'impact',
+      depth: 5, limit: queryLimit, reverse: mode === 'impact',
     })
     search.value = ''
     kind.value = ''
@@ -328,7 +370,7 @@ onBeforeUnmount(() => {
         <div class="panel graph-panel">
           <div class="graph-toolbar">
             <span>{{ visibleNodes.length }} узлов · {{ visibleEdges.length }} связей
-              <template v-if="matching.length > visibleLimit"> · показано {{ visibleLimit }} из {{ matching.length }}</template>
+              <template v-if="matching.length > visibleNodes.length"> · показано {{ visibleNodes.length }} из {{ matching.length }}</template>
             </span>
             <span v-if="snapshot.synthetic" class="badge good">демо</span>
             <span v-if="!snapshot.complete" class="badge warn" role="status">частичный сбор</span>
@@ -351,6 +393,35 @@ onBeforeUnmount(() => {
           <div class="graph-footer">
             <span v-if="traversal?.truncated" class="muted">выдача ограничена глубиной или размером</span>
             <button v-if="traversal" class="button quiet" @click="traversal = undefined">весь снимок</button>
+            <div v-else-if="showLimitControls" class="limit-controls" role="group" aria-label="Количество узлов">
+              <span class="limit-label">узлы</span>
+              <button
+                v-for="preset in nodeLimitPresets"
+                :key="preset"
+                type="button"
+                :class="{ active: nodeLimitMode === preset }"
+                :disabled="matching.length <= preset && preset !== nodeLimitPresets[0]"
+                @click="setNodeLimit(preset)"
+              >{{ preset }}</button>
+              <button
+                type="button"
+                :class="{ active: nodeLimitMode === 'all' }"
+                @click="setNodeLimit('all')"
+              >все ({{ matching.length }})</button>
+              <form class="limit-custom" :class="{ active: isCustomLimit }" @submit.prevent="applyCustomLimit">
+                <input
+                  v-model="customLimitInput"
+                  type="text"
+                  inputmode="numeric"
+                  pattern="[0-9]*"
+                  aria-label="Своё количество узлов"
+                  placeholder="своё"
+                  @keydown.enter.prevent="applyCustomLimit"
+                  @change="applyCustomLimit"
+                  @blur="applyCustomLimit"
+                >
+              </form>
+            </div>
             <div class="zoom-controls">
               <button aria-label="Уменьшить масштаб" @click="canvas?.changeZoom(0.8)">−</button>
               <button title="Вместить граф" aria-label="Вместить граф" @click="canvas?.fit()">{{ zoom }}%</button>

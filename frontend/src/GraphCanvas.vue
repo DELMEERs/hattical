@@ -5,21 +5,25 @@ import type { Edge, Node } from '../../api/types/hattical'
 import { duration, motionPreference } from './useCountUp'
 import Icon from './Icon.vue'
 import { kindIcons, kindLabels, nodeSubtitle } from './labels'
+import { computeHierarchicalLayout } from './graphLayout'
 
 const props = defineProps<{ nodes: Node[]; edges: Edge[]; selected: string }>()
 const emit = defineEmits<{ select: [id: string]; zoom: [value: number] }>()
 const surface = useTemplateRef('surface')
+const overlay = useTemplateRef('overlay')
 const cards = shallowRef<{ node: Node; x: number; y: number }[]>([])
 const hovered = shallowRef('')
+const focusIds = shallowRef<Set<string> | null>(null)
 const initialNodes = new Map(props.nodes.map((node, index) => [node.id, Math.min(index, 10)]))
 const entering = shallowRef(true)
 let entranceTimer = 0
 let edgeTimer = 0
 const preference = motionPreference()
-const transform = shallowRef('')
 let graph: Core | undefined
 let resizeObserver: ResizeObserver | undefined
-let scheduled = 0
+let viewportFrame = 0
+let positionFrame = 0
+let lastZoom = -1
 
 // Keep the built-in demo legible at the reference window size.
 const demoPositions: Record<string, { x: number; y: number }> = {
@@ -35,20 +39,45 @@ const demoPositions: Record<string, { x: number; y: number }> = {
   'demo:vulnerability': { x: 440, y: 324 },
 }
 
-function syncCards() {
-  if (!graph || scheduled) return
-  scheduled = requestAnimationFrame(() => {
-    scheduled = 0
-    if (!graph) return
-    const cy = graph
-    const pan = cy.pan()
-    const zoom = cy.zoom()
-    transform.value = `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`
-    emit('zoom', Math.round(zoom * 100))
-    cards.value = props.nodes.map(node => {
-      const point = cy.getElementById(node.id).position()
-      return { node, x: point.x, y: point.y }
-    })
+// Fast path for pan/zoom: mutates the GPU-composited transform directly on the
+// overlay element without triggering a Vue reactivity pass over all node cards.
+function applyViewport() {
+  if (!graph) return
+  const pan = graph.pan()
+  const zoom = graph.zoom()
+  if (overlay.value) {
+    overlay.value.style.transform = `translate3d(${pan.x}px, ${pan.y}px, 0) scale(${zoom})`
+  }
+  const percent = Math.round(zoom * 100)
+  if (percent !== lastZoom) {
+    lastZoom = percent
+    emit('zoom', percent)
+  }
+}
+
+function scheduleViewport() {
+  if (viewportFrame) return
+  viewportFrame = requestAnimationFrame(() => {
+    viewportFrame = 0
+    applyViewport()
+  })
+}
+
+function syncCardPositions() {
+  if (!graph) return
+  const cy = graph
+  cards.value = props.nodes.map(node => {
+    const point = cy.getElementById(node.id).position()
+    return { node, x: point.x, y: point.y }
+  })
+  applyViewport()
+}
+
+function schedulePositions() {
+  if (positionFrame) return
+  positionFrame = requestAnimationFrame(() => {
+    positionFrame = 0
+    syncCardPositions()
   })
 }
 
@@ -56,23 +85,40 @@ function render() {
   const cy = graph
   if (!cy) return
   const nodeIDs = new Set(props.nodes.map(node => node.id))
+  const validEdges = props.edges.filter(edge => nodeIDs.has(edge.source) && nodeIDs.has(edge.target))
+  const dense = validEdges.length > 40
   cy.batch(() => {
     cy.elements().remove()
     cy.add([
       ...props.nodes.map(node => ({ group: 'nodes' as const, data: { id: node.id } })),
-      ...props.edges.filter(edge => nodeIDs.has(edge.source) && nodeIDs.has(edge.target))
-        .map(edge => ({ group: 'edges' as const, data: { id: edge.id, source: edge.source, target: edge.target } })),
+      ...validEdges.map(edge => ({
+        group: 'edges' as const,
+        data: { id: edge.id, source: edge.source, target: edge.target },
+        classes: dense ? 'dense' : '',
+      })),
     ])
   })
   if (props.nodes.length === 10 && props.nodes.every(node => node.metadata.synthetic && demoPositions[node.id])) {
     cy.layout({ name: 'preset', positions: demoPositions, padding: 28 }).run()
   } else if (props.nodes.length) {
-    cy.layout(props.nodes.length > 25
-      ? { name: 'grid', avoidOverlap: true, avoidOverlapPadding: 32, padding: 32 }
-      : { name: 'breadthfirst', directed: true, spacingFactor: 1.35, padding: 40 }).run()
+    const width = cy.width() || 1000
+    const height = cy.height() || 620
+    const positions = computeHierarchicalLayout(props.nodes, validEdges, width / height)
+    cy.layout({ name: 'preset', positions, padding: 36, fit: true }).run()
+    // For large graphs, avoid starting at an unreadable 15% zoom: focus the
+    // top/root region at a readable scale; clicking the % button still fits all.
+    if (props.nodes.length > 80 && cy.zoom() < 0.45) {
+      const targetZoom = 0.55
+      const bb = cy.elements().boundingBox()
+      const cx = (bb.x1 + bb.x2) / 2
+      cy.viewport({
+        zoom: targetZoom,
+        pan: { x: width / 2 - cx * targetZoom, y: 64 - bb.y1 * targetZoom },
+      })
+    }
   }
   highlight()
-  syncCards()
+  syncCardPositions()
 }
 
 function finishEntrance() {
@@ -84,7 +130,7 @@ function finishEntrance() {
 
 function drawEntrance() {
   const cy = graph
-  if (!cy || preference.matches) {
+  if (!cy || preference.matches || cy.edges().length > 60) {
     finishEntrance()
     return
   }
@@ -107,13 +153,33 @@ function drawEntrance() {
 }
 
 function highlight() {
-  graph?.elements(':selected').unselect()
-  graph?.edges('.linked').removeClass('linked')
-  if (props.selected && graph) {
+  if (!graph) return
+  graph.elements(':selected').unselect()
+  graph.edges('.linked').removeClass('linked')
+  graph.edges('.dimmed').removeClass('dimmed')
+  if (props.selected) {
     const element = graph.getElementById(props.selected)
-    element.select()
-    if (element.isNode()) element.connectedEdges().addClass('linked')
+    if (element.nonempty()) {
+      element.select()
+      const linked = new Set<string>()
+      if (element.isNode()) {
+        linked.add(element.id())
+        const edges = element.connectedEdges()
+        edges.addClass('linked')
+        edges.connectedNodes().forEach(n => { linked.add(n.id()) })
+        graph.edges().not(edges).addClass('dimmed')
+      } else {
+        const edge = element as cytoscape.EdgeSingular
+        edge.addClass('linked')
+        linked.add(edge.source().id())
+        linked.add(edge.target().id())
+        graph.edges().not(edge).addClass('dimmed')
+      }
+      focusIds.value = linked
+      return
+    }
   }
+  focusIds.value = null
 }
 
 function fit() { if (graph?.nodes().length) graph.fit(undefined, 40) }
@@ -138,20 +204,27 @@ onMounted(() => {
     minZoom: 0.03,
     maxZoom: 4,
     boxSelectionEnabled: false,
+    textureOnViewport: true,
+    motionBlur: false,
+    pixelRatio: Math.min(window.devicePixelRatio || 1, 2),
     style: [
       { selector: 'node', style: { width: 190, height: 90, shape: 'round-rectangle', 'background-opacity': 0, 'overlay-opacity': 0 } },
-      { selector: 'edge', style: { 'curve-style': 'bezier', 'line-color': '#938274', 'target-arrow-color': '#938274', 'target-arrow-shape': 'triangle', width: 1.45, 'transition-property': 'line-color target-arrow-color', 'transition-duration': preference.matches ? 0 : duration('--dur-state') } },
-      { selector: 'edge:selected, edge.linked', style: { 'line-color': '#ede5d8', 'target-arrow-color': '#ede5d8', width: 2 } },
+      { selector: 'edge', style: { 'curve-style': 'bezier', 'line-color': '#938274', 'target-arrow-color': '#938274', 'target-arrow-shape': 'triangle', width: 1.45, opacity: 0.85 } },
+      { selector: 'edge.dense', style: { 'curve-style': 'straight', width: 1.1, opacity: 0.22 } },
+      { selector: 'edge.dimmed', style: { opacity: 0.08 } },
+      { selector: 'edge:selected, edge.linked', style: { 'line-color': '#ede5d8', 'target-arrow-color': '#ede5d8', width: 2.2, opacity: 1, 'z-index': 10 } },
     ],
   })
   graph.on('tap', 'node, edge', event => emit('select', event.target.id()))
   graph.on('tap', event => { if (event.target === graph) emit('select', '') })
   graph.on('mouseover', 'node', event => { hovered.value = event.target.id() })
   graph.on('mouseout', 'node', () => { hovered.value = '' })
-  graph.on('viewport position', syncCards)
+  graph.on('viewport', scheduleViewport)
+  graph.on('drag', 'node', schedulePositions)
+  graph.on('free', 'node', syncCardPositions)
   resizeObserver = new ResizeObserver(() => {
     graph?.resize()
-    fit()
+    scheduleViewport()
   })
   resizeObserver.observe(surface.value)
   render()
@@ -167,7 +240,8 @@ onBeforeUnmount(() => {
   preference.removeEventListener('change', finishEntrance)
   finishEntrance()
   resizeObserver?.disconnect()
-  cancelAnimationFrame(scheduled)
+  cancelAnimationFrame(viewportFrame)
+  cancelAnimationFrame(positionFrame)
   graph?.destroy()
 })
 </script>
@@ -175,9 +249,14 @@ onBeforeUnmount(() => {
 <template>
   <div class="graph-surface" :class="{ entering }" :style="{ '--last-node': Math.max(0, Math.min(initialNodes.size - 1, 10)) }">
     <div ref="surface" aria-label="Граф снимка" class="graph-canvas"></div>
-    <div class="node-overlay" aria-hidden="true" :style="{ transform }">
+    <div ref="overlay" class="node-overlay" aria-hidden="true">
       <div v-for="card in cards" :key="card.node.id" class="node-card"
-        :class="{ 'node-selected': card.node.id === selected, 'node-hover': card.node.id === hovered, 'node-enter': entering && initialNodes.has(card.node.id) }"
+        :class="{
+          'node-selected': card.node.id === selected,
+          'node-hover': card.node.id === hovered,
+          'node-dimmed': focusIds && !focusIds.has(card.node.id),
+          'node-enter': entering && initialNodes.has(card.node.id),
+        }"
         :style="{ '--node': initialNodes.get(card.node.id), left: card.x + 'px', top: card.y + 'px' }">
         <div class="node-kind"><Icon :name="kindIcons[card.node.type]" />{{ kindLabels[card.node.type] }}</div>
         <div class="node-name" :class="{ mono: card.node.type === 'module' }">{{ card.node.name }}</div>

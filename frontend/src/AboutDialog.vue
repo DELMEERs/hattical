@@ -36,7 +36,7 @@ onMounted(() => dialog.value?.showModal())
   <Teleport to="body">
     <dialog ref="dialog" class="about-dialog" aria-labelledby="about-title" @close="$emit('close')">
       <h2 id="about-title">О программе</h2>
-      <p>hattical</p>
+      <p>hattical · только для Linux</p>
       <details><summary>Лицензия hattical — MIT</summary><pre>{{ projectLicense }}</pre></details>
       <h3 class="license-list">Сторонние материалы</h3>
       <ul>
